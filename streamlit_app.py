@@ -59,6 +59,10 @@ if not st.session_state.calibration_done:
             draw.ellipse((saved_x - radius, saved_y - radius, saved_x + radius, saved_y + radius), fill=color, outline="white", width=2)
             draw.text((saved_x + 10, saved_y + 5), label.replace("_", " "), fill=color, stroke_width=2, stroke_fill="white")
 
+        # Keep a normal Streamlit image visible independently of the interactive
+        # component, whose frontend is recreated as the calibration step changes.
+        st.image(marked_image, caption="Uploaded plot — saved calibration clicks remain marked", use_container_width=True)
+        st.caption("Click the image below to record the current calibration point.")
         point = streamlit_image_coordinates(marked_image, key=f"calibration_{image_id}_{step_key}")
         if point is not None and point.get("x") is not None and point.get("y") is not None:
             px, py = int(point["x"]), int(point["y"])
