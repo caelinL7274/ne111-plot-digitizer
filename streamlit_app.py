@@ -59,10 +59,7 @@ if not st.session_state.calibration_done:
             draw.ellipse((saved_x - radius, saved_y - radius, saved_x + radius, saved_y + radius), fill=color, outline="white", width=2)
             draw.text((saved_x + 10, saved_y + 5), label.replace("_", " "), fill=color, stroke_width=2, stroke_fill="white")
 
-        # Keep a normal Streamlit image visible independently of the interactive
-        # component, whose frontend is recreated as the calibration step changes.
-        st.image(marked_image, caption="Uploaded plot — saved calibration clicks remain marked", use_container_width=True)
-        st.caption("Click the image below to record the current calibration point.")
+        # The interactive image is the only plot shown while collecting clicks.
         point = streamlit_image_coordinates(marked_image, key=f"calibration_{image_id}_{step_key}")
         if point is not None and point.get("x") is not None and point.get("y") is not None:
             px, py = int(point["x"]), int(point["y"])
@@ -83,6 +80,21 @@ if not st.session_state.calibration_done:
 
 if st.session_state.calibration_done:
     origin, x_point, y_point = st.session_state.calibration_clicks
+
+    # Once clicking is complete, show one static annotated plot above the settings.
+    final_image = image.copy()
+    final_draw = ImageDraw.Draw(final_image)
+    final_markers = [
+        (origin, "origin", "red"),
+        (x_point, "x reference", "dodgerblue"),
+        (y_point, "y reference", "limegreen"),
+    ]
+    for (px, py), label, color in final_markers:
+        radius = 7
+        final_draw.ellipse((px - radius, py - radius, px + radius, py + radius), fill=color, outline="white", width=2)
+        final_draw.text((px + 10, py + 5), label, fill=color, stroke_width=2, stroke_fill="white")
+    st.image(final_image, caption="Calibrated plot", use_container_width=True)
+
     st.success("Calibration complete! Now enter the axis values, scales, and labels below.")
 
     with st.expander("Axis calibration settings", expanded=True):
