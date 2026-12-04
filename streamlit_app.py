@@ -122,10 +122,18 @@ if not st.session_state.calibration_done:
 if st.session_state.calibration_done:
     origin, x_point, y_point = st.session_state.calibration_clicks
     st.success("Calibration complete! The app now has the origin and two axis reference points.")
+
+    st.subheader("Label the axes")
+    label_x, label_y = st.columns(2)
+    with label_x:
+        x_label = st.text_input("X-axis label", value="X", key="x_axis_label")
+    with label_y:
+        y_label = st.text_input("Y-axis label", value="Y", key="y_axis_label")
+
     st.markdown(
         f"- Origin pixel: **{origin}** → data value **({x_origin:g}, {y_origin:g})**\n"
-        f"- X reference pixel: **{x_point}** → X value **{x_reference:g}** ({x_scale.lower()})\n"
-        f"- Y reference pixel: **{y_point}** → Y value **{y_reference:g}** ({y_scale.lower()})"
+        f"- X reference pixel: **{x_point}** → **{x_label} = {x_reference:g}** ({x_scale.lower()})\n"
+        f"- Y reference pixel: **{y_point}** → **{y_label} = {y_reference:g}** ({y_scale.lower()})"
     )
     st.caption("The two reference clicks define the directions of the axes, so slightly rotated plots can be calibrated. Point digitizing and CSV export are the next features to add.")
     if st.button("Calibrate again"):
