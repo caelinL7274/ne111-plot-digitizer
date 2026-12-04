@@ -8,7 +8,7 @@ from streamlit_image_coordinates import streamlit_image_coordinates
 st.set_page_config(page_title="NE 111 Plot Digitizer", page_icon="📈", layout="wide")
 
 st.title("NE 111 Plot Digitizer")
-st.write("Upload a graph image, then calibrate its axes by clicking the origin and one reference point on each axis.")
+st.write("Upload a graph image, then calibrate it by clicking the origin and one reference point on each axis.")
 
 uploaded_file = st.file_uploader(
     "Choose a plot image",
@@ -39,44 +39,6 @@ if st.session_state.get("image_id") != image_id:
 st.subheader("Calibrate the plot")
 st.caption(f"Image size: {image.width} × {image.height} pixels. Click the requested location directly on the image.")
 
-with st.expander("Axis scale and known values", expanded=True):
-    col_x, col_y = st.columns(2)
-    with col_x:
-        st.markdown("**X axis**")
-        x_scale = st.selectbox("X-axis scale", ["Linear", "Logarithmic"], key="x_scale")
-        x_origin = st.number_input("X value at the origin click", value=0.0, key="x_origin")
-        x_reference = st.number_input("X value at the X-axis reference click", value=1.0, key="x_reference")
-    with col_y:
-        st.markdown("**Y axis**")
-        y_scale = st.selectbox("Y-axis scale", ["Linear", "Logarithmic"], key="y_scale")
-        y_origin = st.number_input("Y value at the origin click", value=0.0, key="y_origin")
-        y_reference = st.number_input("Y value at the Y-axis reference click", value=1.0, key="y_reference")
-
-
-def transform_value(value, scale_name):
-    if scale_name == "Logarithmic":
-        if value <= 0:
-            raise ValueError("Logarithmic axis values must be greater than zero.")
-        return math.log10(value)
-    return value
-
-
-try:
-    transformed_values = (
-        transform_value(x_origin, x_scale),
-        transform_value(x_reference, x_scale),
-        transform_value(y_origin, y_scale),
-        transform_value(y_reference, y_scale),
-    )
-    if transformed_values[0] == transformed_values[1]:
-        raise ValueError("The origin and X reference must have different X values.")
-    if transformed_values[2] == transformed_values[3]:
-        raise ValueError("The origin and Y reference must have different Y values.")
-    values_valid = True
-except ValueError as error:
-    values_valid = False
-    st.error(str(error))
-
 clicks = st.session_state.calibration_clicks
 steps = [
     ("origin", "1 of 3 — Click the graph origin (the intersection of the axes)."),
@@ -97,45 +59,68 @@ if not st.session_state.calibration_done:
             draw.ellipse((saved_x - radius, saved_y - radius, saved_x + radius, saved_y + radius), fill=color, outline="white", width=2)
             draw.text((saved_x + 10, saved_y + 5), label.replace("_", " "), fill=color, stroke_width=2, stroke_fill="white")
 
-        if values_valid:
-            point = streamlit_image_coordinates(marked_image, key=f"calibration_{image_id}_{step_key}")
-            if point is not None and point.get("x") is not None and point.get("y") is not None:
-                px, py = int(point["x"]), int(point["y"])
-                if 0 <= px < image.width and 0 <= py < image.height:
-                    clicks.append((px, py))
-                    st.session_state.calibration_clicks = clicks
-                    if len(clicks) == 3:
-                        origin, x_point, y_point = clicks
-                        vx = (x_point[0] - origin[0], x_point[1] - origin[1])
-                        vy = (y_point[0] - origin[0], y_point[1] - origin[1])
-                        determinant = vx[0] * vy[1] - vx[1] * vy[0]
-                        if abs(determinant) < 1e-6:
-                            st.session_state.calibration_clicks = []
-                            st.error("Those three clicks are on a straight line. Please click the origin and distinct X- and Y-axis points.")
-                        else:
-                            st.session_state.calibration_done = True
-                    st.rerun()
-        else:
-            st.image(marked_image, use_container_width=True)
-            st.warning("Correct the axis values above before clicking to calibrate.")
+        point = streamlit_image_coordinates(marked_image, key=f"calibration_{image_id}_{step_key}")
+        if point is not None and point.get("x") is not None and point.get("y") is not None:
+            px, py = int(point["x"]), int(point["y"])
+            if 0 <= px < image.width and 0 <= py < image.height:
+                clicks.append((px, py))
+                st.session_state.calibration_clicks = clicks
+                if len(clicks) == 3:
+                    origin, x_point, y_point = clicks
+                    vx = (x_point[0] - origin[0], x_point[1] - origin[1])
+                    vy = (y_point[0] - origin[0], y_point[1] - origin[1])
+                    determinant = vx[0] * vy[1] - vx[1] * vy[0]
+                    if abs(determinant) < 1e-6:
+                        st.session_state.calibration_clicks = []
+                        st.error("Those three clicks are on a straight line. Please click the origin and distinct X- and Y-axis points.")
+                    else:
+                        st.session_state.calibration_done = True
+                st.rerun()
 
 if st.session_state.calibration_done:
     origin, x_point, y_point = st.session_state.calibration_clicks
-    st.success("Calibration complete! The app now has the origin and two axis reference points.")
+    st.success("Calibration complete! Now enter the axis values, scales, and labels below.")
 
-    st.subheader("Label the axes")
-    label_x, label_y = st.columns(2)
-    with label_x:
-        x_label = st.text_input("X-axis label", value="X", key="x_axis_label")
-    with label_y:
-        y_label = st.text_input("Y-axis label", value="Y", key="y_axis_label")
+    with st.expander("Axis calibration settings", expanded=True):
+        col_x, col_y = st.columns(2)
+        with col_x:
+            st.markdown("**X axis**")
+            x_label = st.text_input("X-axis label", value="X", key="x_axis_label")
+            x_scale = st.selectbox("X-axis scale", ["Linear", "Logarithmic"], key="x_scale")
+            x_origin = st.number_input("X value at the origin click", value=0.0, key="x_origin")
+            x_reference = st.number_input("X value at the X-axis reference click", value=1.0, key="x_reference")
+        with col_y:
+            st.markdown("**Y axis**")
+            y_label = st.text_input("Y-axis label", value="Y", key="y_axis_label")
+            y_scale = st.selectbox("Y-axis scale", ["Linear", "Logarithmic"], key="y_scale")
+            y_origin = st.number_input("Y value at the origin click", value=0.0, key="y_origin")
+            y_reference = st.number_input("Y value at the Y-axis reference click", value=1.0, key="y_reference")
 
-    st.markdown(
-        f"- Origin pixel: **{origin}** → data value **({x_origin:g}, {y_origin:g})**\n"
-        f"- X reference pixel: **{x_point}** → **{x_label} = {x_reference:g}** ({x_scale.lower()})\n"
-        f"- Y reference pixel: **{y_point}** → **{y_label} = {y_reference:g}** ({y_scale.lower()})"
-    )
-    st.caption("The two reference clicks define the directions of the axes, so slightly rotated plots can be calibrated. Point digitizing and CSV export are the next features to add.")
+    def transform_value(value, scale_name):
+        if scale_name == "Logarithmic":
+            if value <= 0:
+                raise ValueError("Values on a logarithmic axis must be greater than zero.")
+            return math.log10(value)
+        return value
+
+    try:
+        x_origin_transformed = transform_value(x_origin, x_scale)
+        x_reference_transformed = transform_value(x_reference, x_scale)
+        y_origin_transformed = transform_value(y_origin, y_scale)
+        y_reference_transformed = transform_value(y_reference, y_scale)
+        if x_origin_transformed == x_reference_transformed:
+            raise ValueError("The origin and X reference must have different X values.")
+        if y_origin_transformed == y_reference_transformed:
+            raise ValueError("The origin and Y reference must have different Y values.")
+        st.markdown(
+            f"- Origin pixel: **{origin}** → data value **({x_origin:g}, {y_origin:g})**\n"
+            f"- X reference pixel: **{x_point}** → **{x_label} = {x_reference:g}** ({x_scale.lower()})\n"
+            f"- Y reference pixel: **{y_point}** → **{y_label} = {y_reference:g}** ({y_scale.lower()})"
+        )
+    except ValueError as error:
+        st.error(str(error))
+
+    st.caption("The two reference clicks define the directions of the axes, allowing slightly rotated plots to be calibrated. Point digitizing and CSV export are the next features to add.")
     if st.button("Calibrate again"):
         st.session_state.calibration_clicks = []
         st.session_state.calibration_done = False
