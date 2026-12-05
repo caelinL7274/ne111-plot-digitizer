@@ -245,7 +245,7 @@ if active_index is not None:
             st.rerun()
 
     with done_col:
-        if st.button("Save Data Set", key=f"done_{active_index}"):
+        if st.button("Save data set", key=f"done_{active_index}"):
             st.session_state.active_data_set = None
             st.rerun()
 
