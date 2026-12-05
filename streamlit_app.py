@@ -153,10 +153,12 @@ active_index = st.session_state.active_data_set
 st.subheader("Plot preview and digitizing")
 
 if active_index is None:
-    st.image(
+    st.caption("Calibrated plot preview")
+    # Use the same image-coordinate component as digitizing so the preview
+    # retains the same rendered size before, during, and after data collection.
+    streamlit_image_coordinates(
         plot_with_markers(),
-        caption="Calibrated plot",
-        use_container_width=True,
+        key=f"preview_{image_id}",
     )
 
     default_name = f"Data set {len(st.session_state.data_sets) + 1}"
