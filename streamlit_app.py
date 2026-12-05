@@ -8,9 +8,15 @@ import streamlit as st
 from PIL import Image, ImageDraw, ImageOps
 from streamlit_image_coordinates import streamlit_image_coordinates
 
-st.set_page_config(page_title="NE 111 Plot Digitizer", page_icon="📈", layout="wide")
+# NE-111 Project
+# Caelin Leonard
+# Submitted December 4th, 2026
+# Streamlit public link available here:
+# https://ne111-plot-digitizer-dfgbt6j6ghudcbmcezhz35.streamlit.app/
 
-st.title("NE 111 Plot Digitizer")
+st.set_page_config(page_title="NE-111 Plot Digitizer", page_icon="📈", layout="wide")
+
+st.title("NE-111 Plot Digitizer - Caelin Leonard")
 st.write("Upload a graph image, calibrate its axes, then click points to digitize one or more datasets.")
 
 uploaded_file = st.file_uploader(
