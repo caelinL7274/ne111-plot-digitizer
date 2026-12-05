@@ -6,6 +6,7 @@ import math
 import streamlit as st
 from PIL import Image, ImageDraw, ImageOps
 from streamlit_image_coordinates import streamlit_image_coordinates
+import pandas as pd
 
 st.set_page_config(page_title="NE 111 Plot Digitizer", page_icon="📈", layout="wide")
 
@@ -191,21 +192,44 @@ if active_index is not None:
 
 if st.session_state.data_sets:
     st.subheader("Digitized data")
-    table_rows = []
-    for data_set in st.session_state.data_sets:
-        for point_index, saved_point in enumerate(data_set["points"], start=1):
-            table_rows.append({
-                "Data set": data_set["name"],
-                "Point": point_index,
-                x_label: saved_point["x"],
-                y_label: saved_point["y"],
-            })
-    if table_rows:
-        st.dataframe(table_rows, use_container_width=True, hide_index=True)
+
+    data_sets = st.session_state.data_sets
+    row_count = max((len(data_set["points"]) for data_set in data_sets), default=0)
+
+    column_headers = []
+    column_values = []
+
+    for data_set in data_sets:
+        points = data_set["points"]
+        column_headers.extend([
+            (data_set["name"], x_label),
+            (data_set["name"], y_label),
+        ])
+
+        x_values = [point["x"] for point in points]
+        y_values = [point["y"] for point in points]
+        column_values.extend([
+            x_values + [None] * (row_count - len(x_values)),
+            y_values + [None] * (row_count - len(y_values)),
+        ])
+
+    multi_index = pd.MultiIndex.from_tuples(column_headers)
+    table_data = list(zip(*column_values)) if row_count else []
+    digitized_table = pd.DataFrame(table_data, columns=multi_index)
+
+    if row_count:
+        st.dataframe(digitized_table, use_container_width=True, hide_index=True)
+
         csv_buffer = io.StringIO()
-        writer = csv.DictWriter(csv_buffer, fieldnames=["Data set", "Point", x_label, y_label])
-        writer.writeheader()
-        writer.writerows(table_rows)
+        writer = csv.writer(csv_buffer)
+
+        # CSV has two header rows; repeat each dataset name over its x and y columns.
+        writer.writerow([data_set["name"] for data_set in data_sets for _ in range(2)])
+        writer.writerow([label for _ in data_sets for label in (x_label, y_label)])
+
+        for row in table_data:
+            writer.writerow(["" if value is None else value for value in row])
+
         st.download_button(
             "Download digitized points as CSV",
             data=csv_buffer.getvalue(),
@@ -214,7 +238,7 @@ if st.session_state.data_sets:
         )
     else:
         st.caption("No points have been collected yet.")
-
+        
 if st.button("Calibrate again"):
     st.session_state.calibration_clicks = []
     st.session_state.calibration_done = False
