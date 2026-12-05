@@ -166,12 +166,53 @@ if active_index is None:
         key=f"new_dataset_name_{len(st.session_state.data_sets)}",
     )
 
-    if st.button("Start new data set", type="primary"):
+    start_col, selection_col, remove_col = st.columns([1, 2, 1])
+
+    with start_col:
+        start_new_data_set = st.button(
+            "Start new data set",
+            type="primary",
+        )
+
+    if st.session_state.data_sets:
+        with selection_col:
+            selected_dataset_index = st.selectbox(
+                "Data set to remove",
+                options=range(len(st.session_state.data_sets)),
+                format_func=lambda index: st.session_state.data_sets[index]["name"],
+                key=f"remove_dataset_selection_{len(st.session_state.data_sets)}",
+                label_visibility="collapsed",
+            )
+
+        with remove_col:
+            remove_data_set = st.button(
+                "Remove data set",
+                key=f"remove_dataset_{len(st.session_state.data_sets)}",
+            )
+    else:
+        selected_dataset_index = None
+        remove_data_set = False
+
+        with selection_col:
+            st.caption("No data sets to remove.")
+
+        with remove_col:
+            st.button(
+                "Remove data set",
+                key="remove_dataset_empty",
+                disabled=True,
+            )
+
+    if start_new_data_set:
         st.session_state.data_sets.append({
             "name": new_name.strip() or default_name,
             "points": [],
         })
         st.session_state.active_data_set = len(st.session_state.data_sets) - 1
+        st.rerun()
+
+    if remove_data_set and selected_dataset_index is not None:
+        st.session_state.data_sets.pop(selected_dataset_index)
         st.rerun()
 
 else:
