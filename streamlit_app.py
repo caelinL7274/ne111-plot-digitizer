@@ -178,7 +178,7 @@ else:
     active_set = st.session_state.data_sets[active_index]
     st.info(
         f"Collecting points for **{active_set['name']}**. "
-        "Click each data point on the preview, then click **Done** below it."
+        "Click each data point on the preview."
     )
     interactive_plot = plot_with_markers()
     point_number = len(active_set["points"])
@@ -186,6 +186,25 @@ else:
         interactive_plot,
         key=f"digitizing_{image_id}_{active_index}_{point_number}",
     )
+
+# Keep Undo and Done directly above the axis calibration settings.
+if active_index is not None:
+    undo_col, done_col = st.columns(2)
+
+    with undo_col:
+        if st.button(
+            "Undo last point",
+            key=f"undo_{active_index}",
+            disabled=not active_set["points"],
+        ):
+            active_set["points"].pop()
+            st.session_state.data_sets[active_index] = active_set
+            st.rerun()
+
+    with done_col:
+        if st.button("Done", key=f"done_{active_index}"):
+            st.session_state.active_data_set = None
+            st.rerun()
 
 st.success("Calibration complete. Review or adjust the settings below.")
 
@@ -309,23 +328,6 @@ if active_index is not None:
                 st.error(
                     f"Could not convert that point using the current calibration: {error}"
                 )
-
-    undo_col, done_col = st.columns(2)
-
-    with undo_col:
-        if st.button(
-            "Undo last point",
-            key=f"undo_{active_index}",
-            disabled=not active_set["points"],
-        ):
-            active_set["points"].pop()
-            st.session_state.data_sets[active_index] = active_set
-            st.rerun()
-
-    with done_col:
-        if st.button("Done", key=f"done_{active_index}"):
-            st.session_state.active_data_set = None
-            st.rerun()
 
 if st.session_state.data_sets:
     st.subheader("Digitized data")
